@@ -1,0 +1,37 @@
+# Các file tạm, sao lưu và log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+*.log
+
+# Các bản sao lưu / dump cơ sở dữ liệu dung lượng lớn
+*.dump
+*.tar.gz
+*.sql.gz
+
+# Các file chứa mật khẩu, khóa bảo mật và cấu hình nhạy cảm
+.env
+.env.*
+*.env
+.pgpass
+pgpass.conf
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*secret*
+*password*
+credentials*
+
+# Tệp hệ thống và trình soạn thảo
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
