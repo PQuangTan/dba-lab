@@ -164,5 +164,3 @@ sudo -u postgres psql -d labdb -c "\dp app.demo_add_orders*"
 | TC-04 | `report_user` (`app_readonly`) | `SELECT` trên bảng mới | Thành công | `SELECT` thành công; | ⏳ |
 | TC-05 | `report_user` (`app_readonly`) | `INSERT` trên bảng mới | Bị từ chối (`permission denied`) | `INSERT` Bị chặn với thông báo `ERROR: permission denied for table demo_add_orders` | ⏳ |
 | TC-06 | System Catalog (`\dp`) | Kiểm tra ACL bảng & sequence | Khớp đủ `app_readonly=r`, `app_readwrite=awd`, sequence `rU` | `\dp` hiển thị `app_readonly=r, app_readwrite=arwd`, sequence `app_readwrite=rU` | ⏳ |
-
-**Kết luận:** *(Ghi nhận Đạt / Chưa đạt sau khi điền đủ kết quả thực tế)*
