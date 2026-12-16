@@ -1,6 +1,6 @@
 # Bằng chứng kiểm chứng Auto-Grant RBAC (`ALTER DEFAULT PRIVILEGES`)
 
-**Phạm vi:** Tiêu chí nghiệm thu (DoD #2) — Giai đoạn 1 (Lab 1.2)  
+**Phạm vi:** Tiêu chí nghiệm thu (add #2) — Giai đoạn 1 (Lab 1.2)  
 **Người thực hiện:** `Phan Quang Tấn`  
 **Ngày thực hiện:** `2026-12-16`  
 **Môi trường:** `pg-primary` (`192.168.1.74`) — PostgreSQL 16 — Database `labdb`, Schema `app`  
@@ -99,12 +99,12 @@ UPDATE 1
 ### 4.2. Test chặn DDL (`DROP TABLE`)
 **Lệnh thực thi:**
 ```bash
-psql -h 192.168.1.74 -U app_user -d labdb -c "DROP TABLE app.demo_dod_orders;"
+psql -h 192.168.1.74 -U app_user -d labdb -c "DROP TABLE app.demo_add_orders;"
 ```
 
-**Kết quả thực tế (kỳ vọng: `ERROR: must be owner of table demo_dod_orders`):**
+**Kết quả thực tế:**
 ```text
--- Dán output lỗi vào đây
+ERROR:  must be owner of table demo_add_orders
 ```
 
 ---
@@ -115,13 +115,19 @@ psql -h 192.168.1.74 -U app_user -d labdb -c "DROP TABLE app.demo_dod_orders;"
 ```bash
 sudo -u postgres psql -d labdb -c "
 SET ROLE report_user;
-SELECT * FROM app.demo_dod_orders;
-INSERT INTO app.demo_dod_orders (item) VALUES ('Unauthorized');"
+SELECT * FROM app.demo_add_orders;
+INSERT INTO app.demo_add_orders (item) VALUES ('Unauthorized');"
 ```
 
-**Kết quả thực tế (kỳ vọng: `SELECT` thành công, `INSERT` báo `ERROR: permission denied for table demo_dod_orders`):**
+**Kết quả thực tế (kỳ vọng: `SELECT` thành công, `INSERT` báo `ERROR: permission denied for table demo_add_orders`):**
 ```text
--- Dán output vào đây
+SET
+ id |       item       |          created_at
+----+------------------+-------------------------------
+  5 | PostgreSQL 16 HA | 2026-12-16 07:10:19.696999+00
+(1 row)
+
+ERROR:  permission denied for table demo_add_orders
 ```
 
 ---
@@ -130,12 +136,20 @@ INSERT INTO app.demo_dod_orders (item) VALUES ('Unauthorized');"
 
 **Lệnh thực thi:**
 ```bash
-sudo -u postgres psql -d labdb -c "\dp app.demo_dod_orders*"
+sudo -u postgres psql -d labdb -c "\dp app.demo_add_orders*"
 ```
 
 **Kết quả thực tế:**
 ```text
--- Dán output bảng ACL của demo_dod_orders và demo_dod_orders_id_seq vào đây
+                                                     Access privileges
+ Schema |          Name          |   Type   |               Access privileges               | Column privileges | Policies
+--------+------------------------+----------+-----------------------------------------------+-------------------+----------
+ app    | demo_add_orders        | table    | app_readonly=r/migration_deployer            +|                   |
+        |                        |          | app_readwrite=arwd/migration_deployer        +|                   |
+        |                        |          | migration_deployer=arwdDxt/migration_deployer |                   |
+ app    | demo_add_orders_id_seq | sequence | app_readwrite=rU/migration_deployer          +|                   |
+        |                        |          | migration_deployer=rwU/migration_deployer     |                   |
+(2 rows)
 ```
 
 ---
@@ -144,11 +158,11 @@ sudo -u postgres psql -d labdb -c "\dp app.demo_dod_orders*"
 
 | Test Case | Role / User | Hành động | Kỳ vọng | Thực tế | Trạng thái |
 | --- | --- | --- | --- | --- | :---: |
-| TC-01 | `deploy_user` → `migration_deployer` | `CREATE TABLE app.demo_dod_orders` | Thành công (Owner = `migration_deployer`) | `...` | ⏳ |
-| TC-02 | `app_user` (`app_readwrite`) | `INSERT` + `SELECT` + `UPDATE` (không `GRANT` tay) | Thành công (tự động có quyền bảng & sequence) | `...` | ⏳ |
-| TC-03 | `app_user` (`app_readwrite`) | `DROP TABLE app.demo_dod_orders` | Bị từ chối (`must be owner`) | `...` | ⏳ |
-| TC-04 | `report_user` (`app_readonly`) | `SELECT` trên bảng mới | Thành công | `...` | ⏳ |
-| TC-05 | `report_user` (`app_readonly`) | `INSERT` trên bảng mới | Bị từ chối (`permission denied`) | `...` | ⏳ |
-| TC-06 | System Catalog (`\dp`) | Kiểm tra ACL bảng & sequence | Khớp đủ `app_readonly=r`, `app_readwrite=awd`, sequence `rU` | `...` | ⏳ |
+| TC-01 | `deploy_user` → `migration_deployer` | `CREATE TABLE app.demo_add_orders` | Thành công (Owner = `migration_deployer`) | `CREATE TABLE` thành công; `\dp` xác nhận chủ là `migration_deployer` |  |
+| TC-02 | `app_user` (`app_readwrite`) | `INSERT` + `SELECT` + `UPDATE` (không `GRANT` tay) | Thành công (tự động có quyền bảng & sequence) | `INSERT 0 1` thành công; `UPDATE 1` thành công, không cần cấp quyền `GRANT` tay |  |
+| TC-03 | `app_user` (`app_readwrite`) | `DROP TABLE app.demo_add_orders` | Bị từ chối (`must be owner`) | Bị chặn bởi thông báo: `ERROR:  must be owner of table demo_add_orders` |  |
+| TC-04 | `report_user` (`app_readonly`) | `SELECT` trên bảng mới | Thành công | `SELECT` thành công; | ⏳ |
+| TC-05 | `report_user` (`app_readonly`) | `INSERT` trên bảng mới | Bị từ chối (`permission denied`) | `INSERT` Bị chặn với thông báo `ERROR: permission denied for table demo_add_orders` | ⏳ |
+| TC-06 | System Catalog (`\dp`) | Kiểm tra ACL bảng & sequence | Khớp đủ `app_readonly=r`, `app_readwrite=awd`, sequence `rU` | `\dp` hiển thị `app_readonly=r, app_readwrite=arwd`, sequence `app_readwrite=rU` | ⏳ |
 
 **Kết luận:** *(Ghi nhận Đạt / Chưa đạt sau khi điền đủ kết quả thực tế)*
